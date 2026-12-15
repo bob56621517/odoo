@@ -108,14 +108,14 @@ class HrLeaveEmployeeReport(models.Model):
         if not report_records:
             return SQL("""
                 SELECT
-                    NULL::INTEGER as id,
-                    NULL::INTEGER as leave_id,
-                    NULL::INTEGER as employee_id,
+                    NULL::BIGINT as id,
+                    NULL::BIGINT as leave_id,
+                    NULL::BIGINT as employee_id,
                     NULL::TIMESTAMP as working_schedule_aligned_date_from,
                     NULL::REAL as number_of_days,
                     NULL::REAL as number_of_hours,
                     NULL::TEXT as description,
-                    NULL::INTEGER as work_entry_type_id,
+                    NULL::BIGINT as work_entry_type_id,
                     NULL::VARCHAR as state,
                     NULL::INTEGER as color
                 WHERE FALSE

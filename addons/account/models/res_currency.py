@@ -57,7 +57,7 @@ class ResCurrency(models.Model):
                   FROM (SELECT generate_series(%(date_from)s::timestamp, %(date_to)s::timestamp, '1 day')::date AS date) AS date,
                        res_company source_company,
                        res_company target_company
-                  JOIN res_company target_root_company ON target_root_company.id = SPLIT_PART(target_company.parent_path, '/', 1)::int
+                  JOIN res_company target_root_company ON target_root_company.id = SPLIT_PART(target_company.parent_path, '/', 1)::bigint
                  WHERE target_company.id = %(main_company)s
                    AND source_company.id = ANY(%(other_companies)s)
             """,

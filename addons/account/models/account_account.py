@@ -431,7 +431,7 @@ class AccountAccount(models.Model):
                            STRING_AGG(%(ancestors_names)s, ' / ' ORDER BY ord) AS name_path
                       FROM account_account child
         CROSS JOIN LATERAL UNNEST(STRING_TO_ARRAY(RTRIM(child.parent_path, '/'), '/')) WITH ORDINALITY AS t(id, ord)
-                      JOIN account_account ancestor ON ancestor.id = t.id::int
+                      JOIN account_account ancestor ON ancestor.id = t.id::bigint
                   GROUP BY child.id
                 )""",
                 ancestors_ids=ancestor_table.id,
@@ -1374,7 +1374,7 @@ class AccountAccount(models.Model):
                     SET %(account_column)s = (
                             %(new_account_id_by_company_id_json)s::jsonb->>
                             table_with_company_id.company_id::text
-                        )::int
+                        )::bigint
                    FROM (%(query_company_id)s) table_with_company_id
                   WHERE table_with_company_id.id = %(model_column)s
                     AND %(table)s.%(account_column)s = %(account_id)s
@@ -1395,9 +1395,9 @@ class AccountAccount(models.Model):
                 SET %(column)s = (
                     SELECT jsonb_object_agg(key,
                         CASE
-                            WHEN value::int = %(account_id)s AND %(new_account_id_by_company_id_json)s ? key
-                            THEN (%(new_account_id_by_company_id_json)s::jsonb->>key)::int
-                            ELSE value::int
+                            WHEN value::bigint = %(account_id)s AND %(new_account_id_by_company_id_json)s ? key
+                            THEN (%(new_account_id_by_company_id_json)s::jsonb->>key)::bigint
+                            ELSE value::bigint
                         END
                     )
                     FROM jsonb_each_text(%(column)s)
@@ -1450,7 +1450,7 @@ class AccountAccount(models.Model):
             self.env.cr.execute(SQL(
                 """
                  UPDATE %(table)s
-                    SET %(column)s = (%(new_account_id_by_company_id_json)s::jsonb->>table_with_company_id.company_id::text)::int
+                    SET %(column)s = (%(new_account_id_by_company_id_json)s::jsonb->>table_with_company_id.company_id::text)::bigint
                    FROM (%(query_company_id)s) table_with_company_id
                   WHERE table_with_company_id.id = %(table)s.id
                     AND %(column)s = %(account_id)s
@@ -1471,7 +1471,7 @@ class AccountAccount(models.Model):
         self.env.cr.execute(SQL(
             """
             WITH new_account_company AS (
-                SELECT key AS company_id, value::int AS account_id
+                SELECT key AS company_id, value::bigint AS account_id
                 FROM json_each_text(%(new_account_id_by_company_id_json)s)
             )
             UPDATE %(table)s new
@@ -1523,7 +1523,7 @@ class AccountAccount(models.Model):
                 SET res_id = (
                         %(account_id_by_company_id_json)s::jsonb->>
                         substring(name, %(xmlid_regex)s)
-                    )::int
+                    )::bigint
               WHERE module = 'account'
                 AND model = 'account.account'
                 AND res_id = %(account_id)s

@@ -66,7 +66,7 @@ class ReportProjectTaskStage(models.Model):
                     (EXTRACT(EPOCH FROM (timezone('UTC', now()) - (t.duration_tracking->>'d')::timestamp)) / 60)::int + coalesce(t.duration_tracking->>(t.duration_tracking->>'s'), '0')::int
                 )
             ) AS step(stage_id, duration)
-            LEFT JOIN project_task_type s ON s.id = step.stage_id::int
+            LEFT JOIN project_task_type s ON s.id = step.stage_id::bigint
         """)
 
     def _where(self) -> SQL:

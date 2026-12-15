@@ -58,7 +58,7 @@ class ProductCategory(models.Model):
                   FROM unnest(string_to_array(rtrim(%(parent_path)s, '/'), '/'))
                        WITH ORDINALITY AS path(ancestor_id, ord)
                   JOIN %(ancestor_table)s AS %(ancestor_alias)s
-                    ON %(ancestor_id)s = path.ancestor_id::int
+                    ON %(ancestor_id)s = path.ancestor_id::bigint
             )""",
             ancestor_name=ancestor['name'],
             ancestor_id=ancestor['id'],

@@ -722,7 +722,7 @@ class Properties(Field):
 
                 # check the existences of the many2many
                 condition = SQL(
-                    "%s::int IN (SELECT id FROM %s)",
+                    "%s::bigint IN (SELECT id FROM %s)",
                     property_alias, SQL.identifier(comodel._table),
                 )
 
@@ -760,7 +760,7 @@ class Properties(Field):
             return SQL(
                 """ CASE
                         WHEN jsonb_typeof(%(property)s) = 'number'
-                         AND (%(property)s)::int IN %(table)s
+                         AND (%(property)s)::bigint IN %(table)s
                         THEN %(property)s
                         ELSE NULL
                      END """,

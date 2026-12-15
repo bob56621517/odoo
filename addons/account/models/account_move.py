@@ -4993,7 +4993,7 @@ class AccountMove(models.Model):
 
         self.flush_model(['date', 'auto_post_origin_id'])
         values = SQL(', ').join(
-            SQL('(%s::int4, %s::int4, %s::date)', move.id, move.auto_post_origin_id.id, next_date)
+            SQL('(%s::int8, %s::int8, %s::date)', move.id, move.auto_post_origin_id.id, next_date)
             for move, next_date in moves_next_dates
         )
         recurrence_exists = dict(self.env.execute_query(SQL(

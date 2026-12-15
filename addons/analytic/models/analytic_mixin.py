@@ -140,7 +140,7 @@ class AnalyticMixin(models.AbstractModel):
             query = table._query
             query._joins = {
                 'distribution': (SQL(), SQL(
-                    r"""(SELECT DISTINCT %s, (regexp_matches(jsonb_object_keys(%s), '\d+', 'g'))[1]::int AS account_id FROM %s WHERE %s)""",
+                    r"""(SELECT DISTINCT %s, (regexp_matches(jsonb_object_keys(%s), '\d+', 'g'))[1]::bigint AS account_id FROM %s WHERE %s)""",
                     self._get_count_id(query),
                     table.analytic_distribution,
                     query.from_clause,
