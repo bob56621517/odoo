@@ -100,12 +100,22 @@ class OdooMarshaller(xmlrpc.client.Marshaller):
         # XML 1.0 disallows control characters, remove them otherwise they break clients
         return super().dump_unicode(value.translate(CONTROL_CHARACTERS), write)
 
+    def dump_int(self, value, write):
+        # XML-RPC integers are 32-bit.  Record IDs and other int8 values are
+        # sent as doubles (exact up to 2**53); clients may send them back as
+        # doubles, which the ORM accepts for ID fields.
+        if value > xmlrpc.client.MAXINT or value < -xmlrpc.client.MAXINT - 1:
+            self.dump_double(float(value), write)
+        else:
+            super().dump_long(value, write)
+
     dispatch[MappingProxyType] = dump_frozen_dict
     dispatch[bytes] = dump_bytes
     dispatch[datetime] = dump_datetime
     dispatch[date] = dump_date
     dispatch[lazy] = dump_lazy
     dispatch[str] = dump_unicode
+    dispatch[int] = dump_int
     dispatch[Command] = dispatch[int]
     dispatch[Domain] = lambda self, value, write: self.dispatch[list](self, list(value), write)
     dispatch[defaultdict] = dispatch[dict]

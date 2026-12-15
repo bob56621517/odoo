@@ -228,11 +228,14 @@ test("parseInteger", () => {
     expect(parseInteger("1.000.000")).toBe(1000000);
     expect(parseInteger("1,234.567")).toBe(1234567);
 
-    // 32-bit integer bounds
+    // JavaScript safe integer bounds (the database may store int8)
     expect(parseInteger("-2,147,483,648")).toBe(-2147483648);
     expect(parseInteger("2,147,483,647")).toBe(2147483647);
-    expect(() => parseInteger("-2,147,483,649")).toThrow();
-    expect(() => parseInteger("2,147,483,648")).toThrow();
+    expect(parseInteger("2,147,483,648")).toBe(2147483648);
+    expect(parseInteger("-9,007,199,254,740,991")).toBe(-9007199254740991);
+    expect(parseInteger("9,007,199,254,740,991")).toBe(9007199254740991);
+    expect(() => parseInteger("-9,007,199,254,740,992")).toThrow();
+    expect(() => parseInteger("9,007,199,254,740,992")).toThrow();
 
     // Locale doesn't change that
     patchWithCleanup(localization, { decimalPoint: ",", thousandsSep: "." });

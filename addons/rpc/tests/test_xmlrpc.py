@@ -107,6 +107,17 @@ class TestXMLRPC(common.HttpCase):
             'res.partner', 'name_search', "admin"
         )
 
+    def test_xmlrpc_big_int_marshalling(self):
+        from odoo.addons.rpc.controllers.xmlrpc import dumps
+        from odoo.fields import Command
+
+        self.assertIn("<double>2147483648.0</double>", dumps((2**31,)))
+        # x2many commands carry their target IDs as nested integers.
+        self.assertIn(
+            "<double>1099511627776.0</double>",
+            dumps((Command.link(2**40),)),
+        )
+
     def test_xmlrpc_html_field(self):
         sig = '<p>bork bork bork <span style="font-weight: bork">bork</span><br></p>'
         r = self.env['res.users'].create({
