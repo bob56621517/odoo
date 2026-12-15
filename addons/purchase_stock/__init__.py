@@ -67,7 +67,7 @@ def _set_correct_picking_type(env):
     """ When installing purchase_stock on a multi-company setup, we need to set picking_type_id
     based on the purchase order's company """
     if not column_exists(env.cr, "purchase_order", "picking_type_id"):
-        create_column(env.cr, "purchase_order", "picking_type_id", "int4")
+        create_column(env.cr, "purchase_order", "picking_type_id", "int8")
     env.cr.execute("""
         UPDATE purchase_order po
             SET picking_type_id = (

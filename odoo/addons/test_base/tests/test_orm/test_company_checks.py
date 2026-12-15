@@ -159,12 +159,16 @@ class TestCompanyCheck(common.TransactionCase):
             })
 
     def test_company_check_create_not_an_id(self):
-        """ Check a parent which is not an id is dropped at create, in cache and in database. """
-        parent_id = self.parent_b.id
+        """ Check a parent which is not an id is dropped at create, in cache and in database.
+
+        Integral floats are accepted as IDs for XML-RPC compatibility; a
+        non-integral float is still not a valid record ID.
+        """
+        parent_id = self.parent_b.id + 0.5
         child = self.env['test_orm.model_child'].create({
             'name': 'M1',
             'company_id': self.company_a.id,
-            'parent_id': float(parent_id),
+            'parent_id': parent_id,
         })
         self.assertFalse(child.parent_id)
         child.invalidate_recordset()

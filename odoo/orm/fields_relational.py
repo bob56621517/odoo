@@ -29,6 +29,13 @@ if typing.TYPE_CHECKING:
 _schema = logging.getLogger('odoo.schema')
 
 
+def _as_id(value):
+    """Accept XML-RPC doubles for IDs larger than the 32-bit XML-RPC limit."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
 class _Relational(Field[BaseModel]):
     """ Abstract class for relational fields. """
     relational: typing.Literal[True] = True
@@ -237,7 +244,7 @@ class Many2one(_Relational):
         company_id(s) are compatible with the currently active company.
     """
     type = 'many2one'
-    _column_type = ('int4', 'int4')
+    _column_type = ('int8', 'int8')
 
     ondelete: OnDelete | None = None    # what to do when value is deleted
     delegate: bool = False              # whether self implements delegation
@@ -327,7 +334,11 @@ class Many2one(_Relational):
 
     def convert_to_cache(self, value, records, validate=True):
         # cache format: id or None
-        if type(value) is int or type(value) is NewId:
+        if (isinstance(value, (int, float)) and not isinstance(value, bool) and (
+            isinstance(value, int) or value.is_integer()
+        )) or isinstance(value, NewId):
+            if isinstance(value, float):
+                value = int(value)
             id_ = None if value == 0 else value
         elif isinstance(value, BaseModel):
             if validate and (value._name != self.comodel_name or len(value) > 1):
@@ -339,7 +350,7 @@ class Many2one(_Relational):
         elif isinstance(value, dict):
             # return a new record (with the given field 'id' as origin)
             comodel = records.env[self.comodel_name]
-            origin = comodel.browse(value.get('id'))
+            origin = comodel.browse(_as_id(value.get('id')))
             id_ = comodel.new(value, origin=origin).id
         else:
             id_ = None
@@ -625,6 +636,7 @@ class _RelationalMulti(_Relational):
 
     def convert_to_cache(self, value, records, validate=True):
         if isinstance(value, tuple):  # (1, 2, 3)
+            value = tuple(_as_id(it) for it in value)
             if records and not any(records._ids):
                 return tuple(it and NewId(it) for it in value)
             return value
@@ -642,6 +654,7 @@ class _RelationalMulti(_Relational):
             return ()
 
         elif isinstance(value, list) and value and not isinstance(value[0], (tuple, list)):  # [1,2,3]
+            value = [_as_id(it) for it in value]
             if records and not any(records._ids):
                 return tuple(it and NewId(it) for it in value)
             return tuple(value)
@@ -667,24 +680,24 @@ class _RelationalMulti(_Relational):
                     if command[0] == Command.CREATE:
                         ids.add(comodel.new(command[2], ref=command[1]).id)
                     elif command[0] == Command.UPDATE:
-                        line = browse(command[1])
+                        line = browse(_as_id(command[1]))
                         # don't update real records, otherwise some subsequent
                         # write() won't do the actual update
                         if not line.id:
                             line._update_cache(command[2], validate)
                         ids.add(line.id)
                     elif command[0] in (Command.DELETE, Command.UNLINK):
-                        ids.discard(browse(command[1]).id)
+                        ids.discard(browse(_as_id(command[1])).id)
                     elif command[0] == Command.LINK:
-                        ids.add(browse(command[1]).id)
+                        ids.add(browse(_as_id(command[1])).id)
                     elif command[0] == Command.CLEAR:
                         ids.clear()
                     elif command[0] == Command.SET:
-                        ids = OrderedSet(browse(it).id for it in command[2])
+                        ids = OrderedSet(browse(_as_id(it)).id for it in command[2])
                 elif isinstance(command, dict):
                     ids.add(comodel.new(command).id)
                 else:
-                    ids.add(browse(command).id)
+                    ids.add(browse(_as_id(command)).id)
             # return result as a tuple
             return tuple(ids)
 
@@ -1093,13 +1106,13 @@ class One2many(_RelationalMulti):
                         allow_full_delete = False
                     elif command[0] == Command.UPDATE:
                         prefetch_ids = recs[self.name]._prefetch_ids
-                        browse((command[1],)).with_prefetch(prefetch_ids).write(command[2])
+                        browse((_as_id(command[1]),)).with_prefetch(prefetch_ids).write(command[2])
                     elif command[0] == Command.DELETE:
-                        to_delete.append(command[1])
+                        to_delete.append(_as_id(command[1]))
                     elif command[0] == Command.UNLINK:
-                        unlink(browse((command[1],)))
+                        unlink(browse((_as_id(command[1]),)))
                     elif command[0] == Command.LINK:
-                        to_link[recs[-1]].add(command[1])
+                        to_link[recs[-1]].add(_as_id(command[1]))
                         allow_full_delete = False
                     elif command[0] in (Command.CLEAR, Command.SET):
                         line_ids = command[2] if command[0] == Command.SET else []
@@ -1109,7 +1122,7 @@ class One2many(_RelationalMulti):
                                 # equivalent to Command.LINK
                                 if line_ids.__class__ is int:
                                     line_ids = [line_ids]
-                                to_link[recs[-1]].update(line_ids)
+                                to_link[recs[-1]].update(_as_id(it) for it in line_ids)
                                 allow_full_delete = False
                             continue
                         flush()
@@ -1382,8 +1395,8 @@ class Many2many(_RelationalMulti):
         comodel = model.env[self.comodel_name]
         if not sql.table_exists(cr, self.relation):
             cr.execute(SQL(
-                """ CREATE TABLE %(rel)s (%(id1)s INTEGER NOT NULL,
-                                          %(id2)s INTEGER NOT NULL,
+                """ CREATE TABLE %(rel)s (%(id1)s BIGINT NOT NULL,
+                                          %(id2)s BIGINT NOT NULL,
                                           PRIMARY KEY(%(id1)s, %(id2)s));
                     COMMENT ON TABLE %(rel)s IS %(comment)s;
                     CREATE INDEX ON %(rel)s (%(id2)s, %(id1)s); """,
@@ -1542,7 +1555,7 @@ class Many2many(_RelationalMulti):
                         line_id = comodel.new(command[2], ref=command[1]).id
                         relation_add(recs._ids, line_id)
                 elif command[0] == Command.UPDATE:
-                    line_id = command[1]
+                    line_id = _as_id(command[1])
                     if is_real and line_id:
                         prefetch_ids = recs[self.name]._prefetch_ids
                         comodel.browse((line_id,)).with_prefetch(prefetch_ids).write(command[2])
@@ -1551,7 +1564,7 @@ class Many2many(_RelationalMulti):
                             line_id = NewId(line_id)
                         comodel.browse((line_id,)).update(command[2])
                 elif command[0] == Command.DELETE:
-                    line_id = command[1]
+                    line_id = _as_id(command[1])
                     if is_real and line_id:
                         to_delete.append(line_id)
                     else:
@@ -1559,12 +1572,12 @@ class Many2many(_RelationalMulti):
                             line_id = NewId(line_id)
                         relation_delete((line_id,))
                 elif command[0] == Command.UNLINK:
-                    line_id = command[1]
+                    line_id = _as_id(command[1])
                     if not is_real and line_id:
                         line_id = NewId(line_id)
                     relation_remove(recs._ids, line_id)
                 elif command[0] == Command.LINK:
-                    line_id = command[1]
+                    line_id = _as_id(command[1])
                     if not is_real and line_id:
                         line_id = NewId(line_id)
                     relation_add(recs._ids, line_id)
@@ -1572,6 +1585,7 @@ class Many2many(_RelationalMulti):
                     # new lines must no longer be linked to records
                     to_create = [(OrderedSet(ids) - OrderedSet(recs._ids), vals) for (ids, vals) in to_create]
                     line_ids = command[2] if command[0] == Command.SET else ()
+                    line_ids = OrderedSet(_as_id(line_id) for line_id in line_ids)
                     if not is_real:
                         line_ids = OrderedSet(line_id and NewId(line_id) for line_id in line_ids)
                     relation_set(recs._ids, line_ids)

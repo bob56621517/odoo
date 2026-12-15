@@ -259,6 +259,7 @@ SQL_ORDER_BY_TYPE = defaultdict(lambda: 16, {
     'text': 5,          # variable aligned on 4 bytes
     'numeric': 6,       # variable aligned on 4 bytes
     'bool': 7,          # 1 byte aligned on 1 byte
+    'int8': 8,          # 8 bytes aligned on 8 bytes
     'timestamp': 8,     # 8 bytes aligned on 8 bytes
     'float8': 9,        # 8 bytes aligned on 8 bytes
 })
@@ -267,7 +268,7 @@ SQL_ORDER_BY_TYPE = defaultdict(lambda: 16, {
 def create_model_table(cr: Cursor, tablename: str, comment: str | None = None, columns: Iterable[tuple[str, SQL, str | None]] = ()):
     """ Create the table for a model. """
     colspecs = [
-        SQL('id SERIAL NOT NULL'),
+        SQL('id BIGSERIAL NOT NULL'),
         *(SQL("%s %s", SQL.identifier(colname), coldef) for colname, coldef, _ in columns),
         SQL('PRIMARY KEY(id)'),
     ]

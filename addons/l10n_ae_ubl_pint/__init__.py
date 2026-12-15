@@ -16,8 +16,8 @@ def _l10n_ae_ubl_pint_pre_init_hook(env):
     if not table_exists(env.cr, 'account_move_l10n_ae_transaction_type_rel'):
         env.cr.execute("""
             CREATE TABLE account_move_l10n_ae_transaction_type_rel (
-                account_move_id INTEGER NOT NULL,
-                l10n_ae_transaction_type_id INTEGER NOT NULL,
+                account_move_id BIGINT NOT NULL,
+                l10n_ae_transaction_type_id BIGINT NOT NULL,
                 PRIMARY KEY (account_move_id, l10n_ae_transaction_type_id)
             );
             COMMENT ON TABLE account_move_l10n_ae_transaction_type_rel IS 'RELATION BETWEEN account_move AND l10n_ae_transaction_type';

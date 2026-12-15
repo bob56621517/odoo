@@ -338,14 +338,22 @@ class TestSchema(common.TransactionCase):
             self.columns_data.get('id'),
             self._expected_column_data(override={
                 'column_default': "nextval('test_orm_schema_id_seq'::regclass)",
-                'data_type': 'integer',
+                'data_type': 'bigint',
                 'is_nullable': 'NO',
-                'numeric_precision': 32,
+                'numeric_precision': 64,
                 'numeric_precision_radix': 2,
                 'numeric_scale': 0,
-                'udt_name': 'int4',
+                'udt_name': 'int8',
             }),
         )
+
+    def test_id_sequence(self):
+        self.env.cr.execute(
+            "SELECT seqtypid::regtype::text FROM pg_sequence"
+            " WHERE seqrelid = pg_get_serial_sequence(%s, 'id')::regclass",
+            [self.model._table],
+        )
+        self.assertEqual(self.env.cr.fetchone()[0], 'bigint')
 
     def test_json_field(self):
         self.assertEqual(
@@ -387,11 +395,11 @@ class TestSchema(common.TransactionCase):
         self.assertEqual(
             self.columns_data.get('many2one_reference'),
             self._expected_column_data(override={
-                'data_type': 'integer',
-                'numeric_precision': 32,
+                'data_type': 'bigint',
+                'numeric_precision': 64,
                 'numeric_precision_radix': 2,
                 'numeric_scale': 0,
-                'udt_name': 'int4',
+                'udt_name': 'int8',
             }),
         )
 
@@ -399,11 +407,11 @@ class TestSchema(common.TransactionCase):
         self.assertEqual(
            self.columns_data.get('many2one_id'),
             self._expected_column_data(override={
-                'data_type': 'integer',
-                'numeric_precision': 32,
+                'data_type': 'bigint',
+                'numeric_precision': 64,
                 'numeric_precision_radix': 2,
                 'numeric_scale': 0,
-                'udt_name': 'int4',
+                'udt_name': 'int8',
             }),
         )
 
@@ -437,12 +445,12 @@ class TestSchema(common.TransactionCase):
             self.assertEqual(
                 join_table_columns_data.get(column),
                 self._expected_column_data(override={
-                    'data_type': 'integer',
+                    'data_type': 'bigint',
                     'is_nullable': 'NO',
-                    'numeric_precision': 32,
+                    'numeric_precision': 64,
                     'numeric_precision_radix': 2,
                     'numeric_scale': 0,
-                    'udt_name': 'int4',
+                    'udt_name': 'int8',
                 }),
             )
 
