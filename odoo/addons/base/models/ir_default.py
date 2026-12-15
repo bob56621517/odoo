@@ -112,8 +112,13 @@ class IrDefault(models.Model):
             raise ValidationError(self.env._("Invalid field %(model)s.%(field)s", model=model_name, field=field_name))
         except Exception:
             raise ValidationError(self.env._("Invalid value for %(model)s.%(field)s: %(value)s", model=model_name, field=field_name, value=value))
-        if field.type == 'integer' and not (-2**31 < parsed < 2**31-1):
-            raise ValidationError(self.env._("Invalid value for %(model)s.%(field)s: %(value)s is out of bounds (integers should be between -2,147,483,648 and 2,147,483,647)", model=model_name, field=field_name, value=value))
+        if field.type == 'integer':
+            column_type = field.column_type[0] if field.column_type else 'int4'
+            if column_type == 'int8':
+                if not (-2**63 <= parsed < 2**63):
+                    raise ValidationError(self.env._("Invalid value for %(model)s.%(field)s: %(value)s is out of bounds (integers should be between -9,223,372,036,854,775,808 and 9,223,372,036,854,775,807)", model=model_name, field=field_name, value=value))
+            elif not (-2**31 < parsed < 2**31-1):
+                raise ValidationError(self.env._("Invalid value for %(model)s.%(field)s: %(value)s is out of bounds (integers should be between -2,147,483,648 and 2,147,483,647)", model=model_name, field=field_name, value=value))
 
         # update existing default for the same scope, or create one
         field = self.env['ir.model.fields']._get(model_name, field_name)
