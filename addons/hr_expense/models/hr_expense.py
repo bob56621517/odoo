@@ -1,18 +1,17 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-import re
-
-from markupsafe import Markup
 import ast
 import logging
-import werkzeug
-
-from odoo import api, fields, Command, models, _
-from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
-from odoo.tools import clean_context, email_normalize, float_repr, float_round, is_html_empty, format_amount, format_date
-from odoo.fields import Domain
+import re
 from datetime import timedelta
 
+import werkzeug
+from markupsafe import Markup
+
+from odoo import Command, _, api, fields, models
+from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
+from odoo.fields import Domain
+from odoo.tools import clean_context, email_normalize, float_repr, float_round, format_amount, format_date, is_html_empty
 
 _logger = logging.getLogger(__name__)
 
@@ -621,6 +620,7 @@ class HrExpense(models.Model):
                         and expense.date == expense._origin.date
                         and expense.company_id == expense._origin.company_id
                 ):
+                    expense.total_amount = expense._origin.total_amount
                     continue
                 base_line = expense._prepare_base_line_for_taxes_computation(
                     price_unit=expense.total_amount_currency * expense._get_default_currency_rate(fields.Date.context_today(expense)),
@@ -1019,10 +1019,12 @@ class HrExpense(models.Model):
                 raise UserError(_('You cannot delete a posted or approved expense.'))
 
     def write(self, vals):
-
         changed_fields_set = set(vals)
         if {'is_editable', 'can_approve', 'can_refuse'} & changed_fields_set:
             raise UserError(self.env._("You cannot edit the security fields of an expense manually"))
+
+        if not self.env.su and 'account_move_id' in vals:
+            raise AccessError(self.env._("You cannot edit the security fields of an expense manually"))
 
         if not self.env.su and (readonly_expenses := self.filtered(lambda e: not e.is_editable)):
             is_unauthorised_edit = {'tax_ids', 'manager_id'} & changed_fields_set or (
@@ -1052,6 +1054,8 @@ class HrExpense(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         expenses = super().create(vals_list)
+        if not self.env.su and expenses.filtered('account_move_id'):
+            raise AccessError(_("You cannot edit the security fields of an expense manually"))
         expenses.update_activities_and_mails()
         return expenses
 
@@ -1805,6 +1809,7 @@ class HrExpense(models.Model):
                     # that voids the company_currency_id of the lines
                     'journal_id': move.journal_id.id,
                 })
+                move._message_set_main_attachment_id(move.attachment_ids, force=True, filter_xml=False)
 
                 expense = move.expense_ids
                 if expense.existing_bill_id:

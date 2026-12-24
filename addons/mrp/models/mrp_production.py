@@ -2765,9 +2765,18 @@ class MrpProduction(models.Model):
         })
 
         # update linked picking
-        self.env['stock.move'].search([
+        moves = self.env['stock.move'].search([
             ('production_group_id', 'in', self.production_group_id.ids),
-        ]).production_group_id = production.production_group_id
+        ])
+        moves.production_group_id = production.production_group_id
+        merged_names = set(self.mapped('name'))
+        picking_moves = moves.filtered('picking_id')
+        for records in (picking_moves, picking_moves.picking_id):
+            for origin, records_with_origin in records.grouped('origin').items():
+                if not origin:
+                    continue
+                new_origin = [production.name if name in merged_names else name for name in origin.split(',')]
+                records_with_origin.origin = ','.join(new_origin)
 
         # update linked mos
         production.production_group_id.parent_ids = [Command.set(self.production_group_id.parent_ids.ids)]
@@ -2911,8 +2920,8 @@ class MrpProduction(models.Model):
                 ):
                 move_raw.bom_line_id = bom_line
                 move_raw.product_id = bom_line.product_id
-                move_raw.product_uom_qty = bom_qty / ratio
                 move_raw.uom_id = bom_line.uom_id
+                move_raw.product_uom_qty = bom_qty / ratio
                 if move_raw.operation_id != bom_line.operation_id:
                     move_raw.operation_id = bom_line.operation_id
                     move_raw.workorder_id = self.workorder_ids.filtered(lambda wo: wo.operation_id == move_raw.operation_id)

@@ -1356,6 +1356,12 @@
                 "language_regex": "^(ko)$"
             },
             {
+                "name": "l10n_kr_edi_barobill",
+                "filemask": "addons/l10n_kr_edi_barobill/i18n/*.po",
+                "new_base": "addons/l10n_kr_edi_barobill/i18n/l10n_kr_edi_barobill.pot",
+                "language_regex": "^(ko)$"
+            },
+            {
                 "name": "l10n_kr_sale",
                 "filemask": "addons/l10n_kr_sale/i18n/*.po",
                 "new_base": "addons/l10n_kr_sale/i18n/l10n_kr_sale.pot",
@@ -1432,6 +1438,12 @@
                 "filemask": "addons/l10n_mc/i18n/*.po",
                 "new_base": "addons/l10n_mc/i18n/l10n_mc.pot",
                 "language_regex": "^(fr)$"
+            },
+            {
+                "name": "l10n_me",
+                "filemask": "addons/l10n_me/i18n/*.po",
+                "new_base": "addons/l10n_me/i18n/l10n_me.pot",
+                "language_regex": "^(sr@latin)$"
             },
             {
                 "name": "l10n_mk",

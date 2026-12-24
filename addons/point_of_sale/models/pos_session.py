@@ -534,6 +534,10 @@ class PosSession(models.Model):
             )
             self.message_post(body=body)
 
+        if closing_notes := self.env.context.get('closing_notes'):
+            self.closing_notes = closing_notes
+            self.message_post(body=plaintext2html(_('Closing control message: %s', closing_notes)))
+
         if self.env.user.email:
             self.post_close_register_message()
 
@@ -1020,7 +1024,7 @@ class PosSession(models.Model):
             'partner_id': self.config_id.default_partner_id.id,
             'date': today,
             'invoice_date_due': today,
-            'pos_session_ids': [(4, self.id)],
+            'pos_session_refunds_id' if move_type == 'out_refund' else 'pos_session_sales_id': self.id,
             'always_tax_exigible': True,
         }
 

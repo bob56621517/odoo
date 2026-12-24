@@ -54,9 +54,12 @@ EU_EXTRA_VAT_CODES_INV = frozendict({v: k for k, v in EU_EXTRA_VAT_CODES.items()
 
 PK_VAT = re.compile(r'[a-zA-Z\d]{7,8}|\d{13}')
 
-# Countries where a national tax ID is also accepted in the VAT field
-# and is not valid with a country prefix, so we don't add one.
-EU_VAT_UNPREFIXED = ['RO', 'HU', 'DE']
+# Countries where a national tax ID is also accepted in the VAT field,
+# so we don't add the country prefix to a number entered without one:
+# - RO, HU, DE: the national tax ID is not valid with a country prefix.
+# - SI: the tax number and the VAT number are the same digits, and only the
+#   SI prefix marks the partner as VAT-registered, so it must be typed by the user.
+EU_VAT_UNPREFIXED = ['RO', 'HU', 'DE', 'SI']
 
 _lt = LazyTranslate(__name__)
 _ref_vat = frozendict({
@@ -99,6 +102,7 @@ _ref_vat = frozendict({
     'lv': 'LV41234567891',
     'ma': '12345678',
     'mc': 'FR53000004605',
+    'me': 'ME02655284',
     'mt': 'MT12345634',
     'mx': _lt('GODE561231GR8'),
     'nl': 'NL123456782B90',
@@ -2240,6 +2244,11 @@ class ResPartner(models.Model):
     def check_vat_rs(self, vat):
         vat = vat.removeprefix('RS')
         return stdnum.util.get_cc_module('rs', 'vat').is_valid(vat)
+
+    # VAT validation in Montenegro: the 8-digit PIB, alone or prefixed with ME (Art. 55 of the VAT law)
+    def check_vat_me(self, vat):
+        vat = vat.upper().removeprefix('ME')
+        return stdnum.util.get_cc_module('me', 'vat').is_valid(vat)
 
     _check_vat_sa_re = re.compile(r"^3[0-9]{13}3$")
 
